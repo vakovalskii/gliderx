@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GliderX · Water Rift</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: ui-monospace, 'SF Mono', Menlo, monospace; color: #f3e6d4; }
+  canvas { display: block; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 7vh 7vw; box-sizing: border-box;
+    background: linear-gradient(90deg, rgba(10,6,4,.78) 0%, rgba(10,6,4,.35) 45%, rgba(10,6,4,0) 70%); transition: opacity 1.8s ease; }
+  #start.gone { opacity: 0; pointer-events: none; }
+  h1 { font-weight: 200; letter-spacing: .55em; font-size: clamp(42px, 7vw, 96px); margin: 0 0 .1em; }
+  .sub { letter-spacing: .5em; font-size: 13px; opacity: .6; margin: 0 0 1.6em; }
+  .lore { max-width: 520px; line-height: 1.65; font-size: 14px; opacity: .85; margin: 0 0 2.2em; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 12px; opacity: .75; margin-bottom: 2.4em; max-width: 460px; }
+  .keys b { color: #ffb070; font-weight: 500; }
+  #go { align-self: flex-start; background: none; border: 1px solid #ffb070; color: #ffb070; font: inherit; letter-spacing: .3em; padding: 14px 30px; cursor: pointer; transition: all .3s; }
+  #go:hover:not(:disabled) { background: #ffb070; color: #1a0e06; }
+  #go:disabled { opacity: .3; cursor: wait; }
+  #hw { margin-top: 18px; font-size: 11px; letter-spacing: .08em; max-width: 620px; opacity: .85; line-height: 1.6; }
+  #hw .good { color: #9fd59a; } #hw .mid { color: #ffb070; } #hw .bad { color: #ff6a5a; }
+  #hw .hwme { opacity: .6; } #hw summary { cursor: pointer; opacity: .7; margin-top: 4px; } #hw ul { margin: 6px 0 0; padding-left: 18px; }
+  #credits { margin-top: 10px; font-size: 11px; letter-spacing: .08em; opacity: .55; } #credits a { color: inherit; }
+  #load { margin-top: 14px; font-size: 11px; opacity: .6; letter-spacing: .15em; }
+  #hud { position: fixed; inset: 0; pointer-events: none; transition: opacity .6s; text-shadow: 0 0 6px rgba(0,0,0,.6); }
+  #hud.hidden { opacity: 0; }
+  .lb { position: absolute; left: 34px; bottom: 30px; }
+  .big { font-size: 34px; font-weight: 200; }
+  .unit { font-size: 11px; opacity: .6; letter-spacing: .2em; margin-left: 6px; }
+  .row { margin-top: 6px; }
+  .flow { width: 220px; height: 3px; background: rgba(255,255,255,.15); margin-top: 14px; }
+  #heatbar { height: 100%; width: 0; background: linear-gradient(90deg, #7a1a08, #ff6a1a 60%, #fff0c0); box-shadow: 0 0 10px #ff6a1a; }
+  #heatbar.over { animation: hb .4s steps(2) infinite; } @keyframes hb { 50% { opacity: .35; } }
+  #flowbar { height: 100%; width: 0; background: linear-gradient(90deg, #7fd8ff, #ffb070); box-shadow: 0 0 10px #ffb070; }
+  .flowlbl { font-size: 10px; letter-spacing: .35em; opacity: .55; margin-top: 6px; }
+  .ceil { position: absolute; right: 38px; bottom: 30px; width: 3px; height: 180px; background: rgba(255,255,255,.12); }
+  .ceil::before { content: ''; position: absolute; left: -6px; right: -6px; bottom: 60%; border-top: 1px dashed rgba(255,176,112,.6); }
+  #ceilbar { position: absolute; bottom: 0; width: 100%; height: 0; background: #f3e6d4; }
+  #ceilbar.thin { background: #ff6a3a; box-shadow: 0 0 8px #ff6a3a; }
+  .ceillbl { position: absolute; right: 52px; bottom: 30px; font-size: 10px; letter-spacing: .3em; opacity: .5; writing-mode: vertical-rl; transform: rotate(180deg); }
+  #hdg { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .4em; opacity: .7; }
+  #warn { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); font-size: 11px; letter-spacing: .4em; color: #ffb070; }
+  #fps { position: absolute; top: 12px; right: 14px; font-size: 10px; opacity: .35; }
+  #toast { position: absolute; left: 34px; top: 26px; font-size: 11px; letter-spacing: .2em; opacity: 0; transition: opacity 1.2s; color: #f3e6d4; }
+  #toast.show { opacity: .75; }
+  .ctl { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 10.5px; letter-spacing: .12em; opacity: .62; white-space: nowrap; }
+  .ctl b { color: #ffb070; font-weight: 500; margin-left: 12px; margin-right: 3px; }
+  .small { font-size: 10px; letter-spacing: .3em; opacity: .7; }
+  #ge { color: #7fd8ff; }
+  #minimap { position: absolute; right: 26px; top: 40px; width: 260px; height: 260px; }
+  #crash { position: absolute; top: 42%; left: 50%; transform: translate(-50%,-50%); font-size: 22px; letter-spacing: .6em; color: #ff8a50; font-weight: 200; text-align: center; }
+  #crash small { display: block; font-size: 11px; letter-spacing: .4em; opacity: .7; margin-top: 12px; color: #f3e6d4; }
+  .help { position: absolute; right: 34px; top: 312px; font-size: 10px; opacity: .35; text-align: right; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>GLIDERX</h1>
+  <div class="sub">WATER RIFT · ВОДЯНОЙ РАЗЛОМ</div>
+  <p class="lore">Океан Кессы ушёл в трещины тысячу лет назад. Над плато воздух слишком тонкий для двигателей —
+    жизнь осталась внизу, в Разломе: сеть каньонов, вода на дне и вечный закат над краем дневной стороны.
+    Ты — пилот глайдера GliderX. Держись ниже, держись ближе к камню. Там поток.</p>
+  <div class="keys">
+    <b>W / S</b><span>нос вниз / нос вверх; над водой W — врезаться в волну и резать её</span>
+    <b>T</b><span>лёгкий режим: поворот рулём + автовысота над рельефом</span>
+    <b>P</b><span>автопилот по лучшей линии с миникарты</span>
+    <b>Мышь</b><span>руль; ЛКМ — форсаж, ПКМ — подлёт</span>
+    <b>C</b><span>держать — взгляд назад (пыль, брызги)</span>
+    <b>A / D</b><span>поворот (боковые дюзы)</span>
+    <b>Q / E</b><span>сдвиг вбок</span>
+    <b>Z / X</b><span>бочка влево / вправо</span>
+    <b>Space</b><span>форсаж маршевых; держать на 2000 км/ч — мегафорсаж</span>
+    <b>Shift</b><span>подъёмные дюзы — подлёт</span>
+    <b>M / N / H / I</b><span>музыка / следующий трек / интерфейс / инверсия</span>
+  </div>
+  <button id="go" disabled>ВЗЛЁТ</button>
+  <div id="load">генерация мира…</div>
+  <div id="hw"></div>
+  <div id="credits"><a href="/credits.html" target="_blank">авторы музыки и звуков</a> · <a href="/tracks.html" target="_blank">выбрать музыку</a> · <a href="https://github.com/vakovalskii/gliderx" target="_blank">исходный код</a></div>
+</div>
+<div id="hud" class="hidden">
+  <div class="lb">
+    <div><span class="big" id="spd">0</span><span class="unit">КМ/Ч</span></div>
+    <div class="row"><span class="big" id="alt">0</span><span class="unit">М НАД ГРУНТОМ</span></div>
+    <div class="flow"><div id="flowbar"></div></div>
+    <div class="flowlbl">ПОТОК</div>
+    <div class="flow heat"><div id="heatbar"></div></div>
+    <div class="flowlbl" id="heatlbl">КОРПУС 20°C</div>
+    <div class="row small" id="hold">АВТОВЫСОТА</div>
+    <div class="row small" id="ge">ЭКРАННЫЙ ЭФФЕКТ ▲ СКОРОСТЬ</div>
+  </div>
+  <div class="ceil"><div id="ceilbar"></div></div>
+  <div class="ceillbl">ПОТОЛОК 500</div>
+  <div id="hdg">С 0°</div>
+  <div id="warn"></div>
+  <div id="fps"></div>
+  <div class="ctl"><b>W/S</b> нос вниз/вверх (W над водой — резать волну) <b>A/D</b> крен <b>Q/E</b> сдвиг <b>Z/X</b> бочка <b>Space</b> форсаж <b>Shift</b> подлёт <b>C</b> назад <b>P</b> автопилот <b>T</b> лёгкий режим <b>G</b> ассистент <b>мышь</b> руль (клик — захват) <b>M</b> музыка <b>N</b> трек <b>H</b> скрыть</div>
+  <canvas id="minimap" width="520" height="520"></canvas>
+  <div id="crash"></div>
+  <div class="help">ниже = быстрее · красное на карте — выше тебя · ассистент уводит от скал</div>
+</div>
+<script type="module" src="/src/boot.js"></script>
+</body>
+</html>

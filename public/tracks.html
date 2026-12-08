@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>GliderX — музыка</title>
+<style>
+  body { margin: 0; background: #0d0f14; color: #e8e2d6; font: 14px/1.4 ui-monospace, Menlo, monospace; }
+  main { max-width: 860px; margin: 40px auto; padding: 0 20px; }
+  h1 { letter-spacing: .35em; font-weight: 400; margin: 0 0 6px; }
+  p.hint { color: #9a958c; margin: 0 0 22px; }
+  h2 { font-size: 12px; letter-spacing: .15em; text-transform: uppercase; color: #d9a46a; margin: 26px 0 10px; }
+  .t { display: grid; grid-template-columns: 26px 1fr 330px; gap: 12px; align-items: center;
+       padding: 10px 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 8px; margin-bottom: 8px; background: rgba(255,255,255,.02); }
+  .t.off { opacity: .45; }
+  .t input[type=checkbox] { width: 18px; height: 18px; accent-color: #d9a46a; }
+  .name { font-size: 15px; }
+  .by { color: #9a958c; font-size: 12px; }
+  audio { width: 330px; height: 34px; }
+  .bar { display: flex; gap: 10px; margin: 24px 0; align-items: center; }
+  button { background: rgba(255,255,255,.08); color: #e8e2d6; border: 1px solid rgba(255,255,255,.18); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { background: rgba(217,164,106,.25); }
+  #status { color: #9fd59a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>МУЗЫКА</h1>
+  <p class="hint">Слушай и ставь галочки. Игра играет только отмеченные треки — выбор сохраняется сразу,
+    в открытой игре подхватится со следующего трека (N — переключить).</p>
+  <div id="list"></div>
+  <div class="bar">
+    <button id="all">Отметить все</button>
+    <button id="none">Снять все</button>
+    <span id="status"></span>
+  </div>
+</main>
+<script>
+  const TRACKS = [
+    ['Небо', 'sky-observing-the-star', 'Another Space Background Track', 'yd'],
+    ['Небо', 'sky-deep-space-array', 'Deep Space Array', 'tozan'],
+    ['Небо', 'sky-galactic-temple', 'Galactic Temple', 'yd'],
+    ['Небо', 'sky-calm-synthwave', 'Calm Ambient 2', 'cynicmusic'],
+    ['Небо', 'sky-exploration-theme', 'Exploration Theme', 'Cleyton Kauffman'],
+    ['Небо', 'sky-another-august', 'Another August', 'cynicmusic'],
+    ['Под водой', 'sea-underwater-world', 'Underwater World', 'Indieteur'],
+    ['Под водой', 'sea-deep-sea', 'Deep Sea', 'umplix'],
+    ['Под водой', 'sea-eyes-of-the-ocean', 'Eyes of the Ocean', 'Tsorthan Grove'],
+  ];
+  const KEY = 'razlom.music.enabled';
+  const def = TRACKS.map((t) => t[1]);
+  let on = new Set(JSON.parse(localStorage.getItem(KEY) || 'null') || def);
+  const save = () => {
+    localStorage.setItem(KEY, JSON.stringify([...on]));
+    document.getElementById('status').textContent = `сохранено · отмечено ${on.size} из ${TRACKS.length}`;
+  };
+  const list = document.getElementById('list');
+  let group = '';
+  const rows = [];
+  for (const [g, id, name, by] of TRACKS) {
+    if (g !== group) { group = g; const h = document.createElement('h2'); h.textContent = g; list.appendChild(h); }
+    const r = document.createElement('div'); r.className = 't';
+    r.innerHTML = `<input type="checkbox"><div><div class="name"></div><div class="by"></div></div><audio controls preload="none"></audio>`;
+    r.querySelector('.name').textContent = name;
+    r.querySelector('.by').textContent = by;
+    const cb = r.querySelector('input'), au = r.querySelector('audio');
+    au.src = `/music/${id}.mp3`;
+    // only one track plays at a time
+    au.addEventListener('play', () => document.querySelectorAll('audio').forEach((a) => a !== au && a.pause()));
+    const sync = () => { cb.checked = on.has(id); r.classList.toggle('off', !cb.checked); };
+    cb.addEventListener('change', () => { cb.checked ? on.add(id) : on.delete(id); sync(); save(); });
+    rows.push(sync); sync();
+    list.appendChild(r);
+  }
+  document.getElementById('all').onclick = () => { TRACKS.forEach((t) => on.add(t[1])); rows.forEach((f) => f()); save(); };
+  document.getElementById('none').onclick = () => { on.clear(); rows.forEach((f) => f()); save(); };
+  save();
+</script>
+</body>
+</html>

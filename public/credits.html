@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>GliderX — авторы</title>
+<style>
+  body { margin: 0; background: #0d0f14; color: #e8e2d6; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+  main { max-width: 980px; margin: 40px auto; padding: 0 20px; }
+  h1 { letter-spacing: .35em; font-weight: 400; } h2 { font-size: 12px; letter-spacing: .15em; text-transform: uppercase; color: #d9a46a; margin-top: 28px; }
+  table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid rgba(255,255,255,.08); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: #9a958c; font-weight: 400; } a { color: #9fd0ff; } code { color: #ffb070; } p { color: #b8b2a6; }
+</style>
+</head>
+<body>
+<main id="m">загрузка…</main>
+<script>
+  // tiny markdown renderer for THIRD_PARTY_NOTICES.md: headings, paragraphs, tables, links, `code`
+  const inline = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;(https?:[^>]+)>/g, '<a href="$1">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  fetch('/credits.md').then((r) => r.text()).then((md) => {
+    let html = '', rows = [];
+    const flush = () => { if (!rows.length) return; html += '<table>' + rows.map((r, i) => `<tr>${r.map((c) => i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join('')}</tr>`).join('') + '</table>'; rows = []; };
+    for (const line of md.split('\n')) {
+      if (line.startsWith('|')) { if (!/^\|\s*-/.test(line)) rows.push(line.slice(1, -1).split('|').map((c) => c.trim())); continue; }
+      flush();
+      if (line.startsWith('## ')) html += `<h2>${inline(line.slice(3))}</h2>`;
+      else if (line.startsWith('# ')) html += `<h1>АВТОРЫ</h1>`;
+      else if (line.trim()) html += `<p>${inline(line)}</p>`;
+    }
+    flush();
+    document.getElementById('m').innerHTML = html;
+  });
+</script>
+</body>
+</html>

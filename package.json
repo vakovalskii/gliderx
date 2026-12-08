@@ -1,0 +1,19 @@
+{
+  "name": "gliderx",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5180",
+    "build": "vite build",
+    "preview": "vite preview --port 5181"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "license": "MIT",
+  "description": "GliderX · Water Rift — a three.js ground-effect glider over an FFT ocean, canyons and desert"
+}
