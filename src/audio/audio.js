@@ -83,9 +83,12 @@ export class Audio {
     this.bassCut = ctx.createBiquadFilter(); this.bassCut.type = 'lowshelf'; this.bassCut.frequency.value = 120; this.bassCut.gain.value = -6;
     // brick-wall-ish limiter at the very end so stacked layers never clip
     this.limiter = ctx.createDynamicsCompressor();
-    this.limiter.threshold.value = -2; this.limiter.knee.value = 0; this.limiter.ratio.value = 20;
-    this.limiter.attack.value = 0.003; this.limiter.release.value = 0.12;
-    this.master.connect(this.bassCut).connect(this.lp).connect(this.comp).connect(this.limiter).connect(ctx.destination);
+    // WebAudio compressors add automatic makeup gain, so the limiter alone still let peaks reach +0.9 dBFS
+    // (measured on a screen recording): limit lower, faster, and trim the output to keep ~1 dB of headroom
+    this.limiter.threshold.value = -6; this.limiter.knee.value = 0; this.limiter.ratio.value = 20;
+    this.limiter.attack.value = 0.001; this.limiter.release.value = 0.15;
+    this.outTrim = ctx.createGain(); this.outTrim.gain.value = 0.7;
+    this.master.connect(this.bassCut).connect(this.lp).connect(this.comp).connect(this.limiter).connect(this.outTrim).connect(ctx.destination);
     this.musicBus = ctx.createGain(); this.musicBus.gain.value = 0.95;
     this.musicBus.connect(this.mx('music', this.comp));
 

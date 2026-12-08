@@ -5,3 +5,6 @@ dist
 .env.*
 .playwright-mcp
 *.log
+.gitmark/
+docs-map.html
+__pycache__/
